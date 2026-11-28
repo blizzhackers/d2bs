@@ -1236,12 +1236,14 @@ void stop(bool stop);
  * random generator (the C runtime's rand_s), in and out of game; it never touches
  * the game's own random seed and never waits for the game.
  *
- * Every integer from low to high can come back, both ends included (rand(0, 1)
- * returns 0 or 1), each as likely as the others to within one part in 2^32, for
- * any pair of 32-bit integers. If high is below low, returns high. Returns 0 when
- * either argument is missing or is not stored as a 32-bit integer: a fraction, a
- * string, a number outside -2147483648 to 2147483647, -0, or a whole number that a
- * few properties return as a decimal (me.pid is one).
+ * Returns 0 when either argument is missing or is not stored as a 32-bit integer,
+ * such as a fraction, a string, null, -0, a number outside the 32-bit range
+ * (-2147483648 to 2147483647), or a whole number that a few properties store as a
+ * double (me.pid is one). Given two arguments stored as 32-bit integers, every
+ * integer from low to high can come back, both ends included (rand(0, 1) returns
+ * 0 or 1), each as likely as the others to within one part in 2^32; if high is
+ * below low, it returns high. If rand_s ever reports a failure, the tick count
+ * stands in for the draw and that spread no longer holds.
  *
  * \ingroup globalFunctions
  *
@@ -1249,7 +1251,8 @@ void stop(bool stop);
  *
  * \param high The highest possible integer to return.
  *
- * \return A random integer in the range [low,high].
+ * \return A random integer in the range [low,high], or high when high is below
+ * low; 0 when either argument is missing or not stored as a 32-bit integer.
  */
 int rand(int32_t low, int32_t high);
 

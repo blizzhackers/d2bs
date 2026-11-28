@@ -64,39 +64,44 @@ static void QueueDroppedNotice() {
     Vars.qwPrintsDropped = 0;
 }
 
+// Formats into the returned string, with no separate output buffer. VC++ 2010's string keeps room for a terminator
+// after its last character, which is where vswprintf_s puts its own. A failed write gives an empty message: the length
+// pass counts a U+FFFF in the text, but the write treats it as WEOF and fails. A message ends at its first NUL (a %c of
+// 0), because the console and the log read its lines as C strings.
+static std::wstring FormatPrintArgs(const wchar_t* szFormat, va_list vaArgs) {
+    int len = _vscwprintf(szFormat, vaArgs);
+    if (len <= 0)
+        return std::wstring();
+    std::wstring text(len, L'\0');
+    if (vswprintf_s(&text[0], len + 1, szFormat, vaArgs) < 0)
+        return std::wstring();
+    text.resize(wcslen(text.c_str()));
+    return text;
+}
+
 void Print(const wchar_t* szFormat, ...) {
     va_list vaArgs;
     va_start(vaArgs, szFormat);
-
-    int len = _vscwprintf(szFormat, vaArgs);
-    wchar_t* str = new wchar_t[len + 1];
-    vswprintf_s(str, len + 1, szFormat, vaArgs);
+    std::wstring text = FormatPrintArgs(szFormat, vaArgs);
     va_end(vaArgs);
 
     EnterCriticalSection(&Vars.cPrintSection);
-    Vars.qPrintBuffer.push(std::wstring(str));
+    Vars.qPrintBuffer.push(text);
     LeaveCriticalSection(&Vars.cPrintSection);
-
-    delete[] str;
 }
 
 void PrintScriptMessage(const wchar_t* szFormat, ...) {
     va_list vaArgs;
     va_start(vaArgs, szFormat);
-
-    int len = _vscwprintf(szFormat, vaArgs);
-    wchar_t* str = new wchar_t[len + 1];
-    vswprintf_s(str, len + 1, szFormat, vaArgs);
+    std::wstring text = FormatPrintArgs(szFormat, vaArgs);
     va_end(vaArgs);
 
     EnterCriticalSection(&Vars.cPrintSection);
     if (Vars.qwPrintsDropped || Vars.qPrintBuffer.size() >= kMaxQueuedPrints)
         Vars.qwPrintsDropped++;
     else
-        Vars.qPrintBuffer.push(std::wstring(str));
+        Vars.qPrintBuffer.push(text);
     LeaveCriticalSection(&Vars.cPrintSection);
-
-    delete[] str;
 }
 
 bool TakePrintBatch(std::vector<std::wstring>& batch, size_t max) {
@@ -113,6 +118,15 @@ bool TakePrintBatch(std::vector<std::wstring>& batch, size_t max) {
     if (Vars.qwPrintsDropped && Vars.qPrintBuffer.size() <= kMaxQueuedPrints / 2)
         QueueDroppedNotice();
 
+    if (batch.empty() || !Vars.qPrintBuffer.empty()) {
+        LeaveCriticalSection(&Vars.cPrintSection);
+        return true;
+    }
+    // A deque keeps the blocks it grew to after its entries are popped, so a take that empties the queue hands that
+    // storage to `spent`, freed after the lock is released. Only then: an empty VC++ 2010 deque allocates on
+    // construction, so a swap on every call would cost each idle frame an allocation.
+    std::queue<std::wstring> spent;
+    Vars.qPrintBuffer.swap(spent);
     LeaveCriticalSection(&Vars.cPrintSection);
     return true;
 }

@@ -54,8 +54,9 @@ void LogLines(const wchar_t* const* lines, size_t count) {
         delete[] sString;
     }
 #else
-    // One append for all the lines: Windows puts each FILE_APPEND_DATA write at the end of the file whole, so no other
-    // writer's line (Log on a script thread, the hang report) lands inside them. A log that can't be opened loses them.
+    // One append for all the lines: on a local disk Windows puts each FILE_APPEND_DATA write at the end of the file
+    // whole, so no other writer's line (Log on a script thread, the hang report) lands inside them; a write to a
+    // network share can be split. A log that can't be opened loses them.
     // Read and write sharing only, as the CRT's _SH_DENYNO open had: the file can't be renamed or deleted mid-append.
     HANDLE log = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (log == INVALID_HANDLE_VALUE)

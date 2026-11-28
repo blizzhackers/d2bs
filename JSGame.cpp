@@ -762,13 +762,6 @@ JSAPI_FUNC(my_rand) {
         return JS_TRUE;
     }
 
-    // Never the game's seed: D2GAME_Rand advances the player's seed, which only the game thread may write. rand_s fails
-    // only if the OS generator is unavailable; the tick count keeps the native from failing then.
-    unsigned int r = 0;
-    if (rand_s(&r) != 0)
-        r = (unsigned int)GetTickCount();
-    long long seed = r;
-
     jsint high;
     jsint low;
     JS_BeginRequest(cx);
@@ -778,12 +771,23 @@ JSAPI_FUNC(my_rand) {
     }
     JS_EndRequest(cx);
 
-    if (high > low + 1) {
-        int i = (seed % (high - low + 1)) + low;
-        JS_SET_RVAL(cx, vp, INT_TO_JSVAL(i));
-    } else
+    // The width in 64 bits: the whole int range holds 2^32 values.
+    long long width = (long long)high - low + 1;
+    if (width <= 1) {
         JS_SET_RVAL(cx, vp, INT_TO_JSVAL(high));
+        return JS_TRUE;
+    }
 
+    // Never the game's seed: D2GAME_Rand advances the player's seed, which only the game thread may write. Two words
+    // keep each value's chance within one part in 2^32 of the others; one favours the low part of a range between 2^31
+    // and 2^32 values wide, up to 2:1.
+    unsigned int words[2] = {0, 0};
+    unsigned long long draw;
+    if (rand_s(&words[0]) == 0 && rand_s(&words[1]) == 0)
+        draw = ((unsigned long long)words[0] << 32) | words[1];
+    else
+        draw = GetTickCount(); // rand_s returns an error only when RtlGenRandom does; the tick count keeps the native working.
+    JS_SET_RVAL(cx, vp, INT_TO_JSVAL((jsint)(low + (long long)(draw % (unsigned long long)width))));
     return JS_TRUE;
 }
 

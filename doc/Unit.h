@@ -179,7 +179,10 @@ public:
 	 *
 	 * \return The skill's in-game name in the client's language. It is not
 	 * always a name setSkill() accepts; getSkill(2) and getSkill(3) give the
-	 * ids. Returns false when the unit has left the game.
+	 * ids. Returns false when the unit has left the game or holds no skill in
+	 * that hand (objects and items have no skills, and a monster, the
+	 * mercenary included, may hold none), and when that skill has no
+	 * in-game name.
 	 */
 	String getSkill(int hand);
 
@@ -191,7 +194,9 @@ public:
 	 *
 	 * 3 - Left hand
 	 *
-	 * \return Skill id.
+	 * \return Skill id, or false when the unit has left the game or holds no
+	 * skill in that hand. 0 is a skill id (Attack), so test the result with
+	 * === false.
 	 */
 	int getSkill(int hand);
 
@@ -204,7 +209,9 @@ public:
 	 *
 	 * \return An array of arrays of integers. Inside the inner array the
 	 * 0th index is the skill id, the 1st index is the base skill level and
-	 * the 2nd index is the total skill level.
+	 * the 2nd index is the total skill level. A unit with no skills, such as
+	 * an object or an item, gives an empty array; false when the unit has
+	 * left the game.
 	 */
 	int[][] getSkill(int dummy);
 

@@ -1,0 +1,1 @@
+- **Skill reads beyond the player.** `unit.getSkill(hand)` works on mercenaries, monsters, objects and items: a hand without a skill reads as `false`, and `getSkill(4)` gives an empty array for a unit that has no skills.

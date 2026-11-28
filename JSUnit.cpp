@@ -1581,6 +1581,16 @@ JSAPI_FUNC(unit_getItems) {
     return JS_TRUE;
 }
 
+// The id of the skill in a unit's right or left hand; false when the unit has no skill info (pInfo NULL) or that hand
+// holds no skill.
+static bool GetHandSkillId(Info* pInfo, bool bLeft, WORD& wSkillId) {
+    Skill* pSkill = !pInfo ? NULL : bLeft ? pInfo->pLeftSkill : pInfo->pRightSkill;
+    if (!pSkill || !pSkill->pSkillInfo)
+        return false;
+    wSkillId = pSkill->pSkillInfo->wSkillId;
+    return true;
+}
+
 JSAPI_FUNC(unit_getSkill) {
     JS_SET_RVAL(cx, vp, JSVAL_FALSE);
     if (argc == NULL || argc > 3)
@@ -1623,37 +1633,27 @@ JSAPI_FUNC(unit_getSkill) {
     }
 
     if (argc == 1) {
-        WORD wLeftSkillId = pUnit->pInfo->pLeftSkill->pSkillInfo->wSkillId;
-        WORD wRightSkillId = pUnit->pInfo->pRightSkill->pSkillInfo->wSkillId;
+        // Each form reads only what it names: forms 0-3 one hand, false when the unit has no skill info or no skill in
+        // that hand; form 4 the skill list, empty for a unit without skill info.
+        Info* pInfo = pUnit->pInfo;
+        WORD wSkillId = 0;
         switch (nSkillId) {
-        case 0: {
-            int row = 0;
-            if (FillBaseStat("skills", wRightSkillId, "skilldesc", &row, sizeof(int)))
-                if (FillBaseStat("skilldesc", row, "str name", &row, sizeof(int))) {
-                    wchar_t* szName = D2LANG_GetLocaleText((WORD)row);
-                    JSString* name = JS_NewUCStringCopyZ(cx, szName);
-                    if (!name)
-                        return JS_FALSE;
-                    JS_SET_RVAL(cx, vp, STRING_TO_JSVAL(name));
-                }
-        } break;
+        case 0:
         case 1: {
             int row = 0;
-            if (FillBaseStat("skills", wLeftSkillId, "skilldesc", &row, sizeof(int)))
-                if (FillBaseStat("skilldesc", row, "str name", &row, sizeof(int))) {
-                    wchar_t* szName = D2LANG_GetLocaleText((WORD)row);
-                    JSString* name = JS_NewUCStringCopyZ(cx, szName);
-                    if (!name)
-                        return JS_FALSE;
-                    JS_SET_RVAL(cx, vp, STRING_TO_JSVAL(name));
-                }
+            if (GetHandSkillId(pInfo, nSkillId == 1, wSkillId) && FillBaseStat("skills", wSkillId, "skilldesc", &row, sizeof(int)) &&
+                FillBaseStat("skilldesc", row, "str name", &row, sizeof(int))) {
+                wchar_t* szName = D2LANG_GetLocaleText((WORD)row);
+                JSString* name = JS_NewUCStringCopyZ(cx, szName);
+                if (!name)
+                    return JS_FALSE;
+                JS_SET_RVAL(cx, vp, STRING_TO_JSVAL(name));
+            }
         } break;
-
         case 2:
-            JS_SET_RVAL(cx, vp, INT_TO_JSVAL(wRightSkillId));
-            break;
         case 3:
-            JS_SET_RVAL(cx, vp, INT_TO_JSVAL(wLeftSkillId));
+            if (GetHandSkillId(pInfo, nSkillId == 3, wSkillId))
+                JS_SET_RVAL(cx, vp, INT_TO_JSVAL(wSkillId));
             break;
         case 4: {
             JSObject* pReturnArray = JS_NewArrayObject(cx, 0, NULL);
@@ -1661,7 +1661,10 @@ JSAPI_FUNC(unit_getSkill) {
                 return JS_FALSE;
             JS_SET_RVAL(cx, vp, OBJECT_TO_JSVAL(pReturnArray));
             int i = 0;
-            for (Skill* pSkill = pUnit->pInfo->pFirstSkill; pSkill; pSkill = pSkill->pNextSkill) {
+            for (Skill* pSkill = pInfo ? pInfo->pFirstSkill : NULL; pSkill; pSkill = pSkill->pNextSkill) {
+                // Left out as the two-argument lookup skips it: an entry without skill info has no id to list.
+                if (!pSkill->pSkillInfo)
+                    continue;
                 JSObject* pArrayInsert = JS_NewArrayObject(cx, 0, NULL);
                 if (!pArrayInsert || !JS_AddRoot(cx, &pArrayInsert))
                     return JS_FALSE;

@@ -5852,7 +5852,7 @@ Get skill name from hand.
 1 - Left hand
 
 #### Returns
-The skill's in-game name in the client's language. It is not always a name setSkill() accepts; getSkill(2) and getSkill(3) give the ids. Returns false when the unit has left the game.
+The skill's in-game name in the client's language. It is not always a name setSkill() accepts; getSkill(2) and getSkill(3) give the ids. Returns false when the unit has left the game or holds no skill in that hand (objects and items have no skills, and a monster, the mercenary included, may hold none), and when that skill has no in-game name.
 
 #### `public `[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` `[`getSkill`](#classUnit_1a94823fedd1fb16eece0fe7fd729bb4e8)`(`[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` hand)` 
 
@@ -5866,7 +5866,7 @@ Get skill id from hand.
 3 - Left hand
 
 #### Returns
-Skill id.
+Skill id, or false when the unit has left the game or holds no skill in that hand. 0 is a skill id (Attack), so test the result with === false.
 
 #### `public `[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` `[`getSkill`](#classUnit_1acfc83d3e88c549e6dae3c682c3baf40f)`(`[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` dummy)` 
 
@@ -5878,7 +5878,7 @@ Gets all skill ids, along with corresponding base and total skill levels.
 * `dummy` Should be 4.
 
 #### Returns
-An array of arrays of integers. Inside the inner array the 0th index is the skill id, the 1st index is the base skill level and the 2nd index is the total skill level.
+An array of arrays of integers. Inside the inner array the 0th index is the skill id, the 1st index is the base skill level and the 2nd index is the total skill level. A unit with no skills, such as an object or an item, gives an empty array; false when the unit has left the game.
 
 #### `public `[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` `[`getSkill`](#classUnit_1ab14f99798787ec5b258a47824f089604)`(`[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` nSkillId,`[`int`](#group__handlers_1gad45ee50356f6b4f157faf0c8e44217ac)` nExt)` 
 

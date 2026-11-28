@@ -21,6 +21,10 @@ class TeleportPathReducer : public PathReducer {
     Point bestPtSoFar;
 
   public:
+    // The largest teleport radius getPath takes: the constructor's ring loop runs (2 * radius + 1)^2 times under the
+    // game lock.
+    static const uint kMaxRadius = 100;
+
     TeleportPathReducer(const TeleportPathReducer&);
     TeleportPathReducer& operator=(const TeleportPathReducer&);
     TeleportPathReducer(ActMap* m, Distance d, int _range = 20) : map(m), distance(d), range(_range * 10) {
@@ -39,20 +43,23 @@ class TeleportPathReducer : public PathReducer {
     }
 
     void Reduce(PointList const& in, PointList& out, bool abs) {
-        PointList::const_iterator it = in.begin(), end = in.end();
-        out.push_back(*it);
-        while (it != end) {
-            Point prev = *(out.end() - 1);
-            while (it != end && Euclidean(*it, prev) < range)
-                it++;
-            it--;
-            Point pt;
-            pt.first = it->first;
-            pt.second = it->second;
-
-            //	MutatePoint(pt,abs);
-            out.push_back(pt);
-            it++;
+        if (in.empty())
+            return;
+        out.push_back(in[0]);
+        // A one-point path (start == end) gives [p, p]: the start, then the point to teleport to.
+        if (in.size() == 1) {
+            out.push_back(in[0]);
+            return;
+        }
+        // Each pass walks on while points stay within range of the last point taken and takes the last of them, or
+        // takes the next point when even that one is out of range, so every pass moves forward.
+        size_t last = 0;
+        while (last + 1 < in.size()) {
+            size_t next = last + 1;
+            while (next < in.size() && Euclidean(in[next], in[last]) < range)
+                next++;
+            last = next - 1 > last ? next - 1 : last + 1;
+            out.push_back(in[last]);
         }
     }
     // this should be in actMap with a filter setting

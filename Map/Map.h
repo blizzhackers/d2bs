@@ -18,6 +18,8 @@ class Map {
 
     virtual int GetMapData(const Point& point, bool abs) const = 0;
     virtual bool IsValidPoint(const Point& point, bool abs) const = 0;
+    // True for a point inside any level of the map's act, which is as far as a path search can reach.
+    virtual bool InActLevels(const Point& point, bool abs) const = 0;
 
     virtual bool SpaceHasFlag(int flag, const Point& point, bool abs) const = 0;
     virtual bool PathHasFlag(int flag, const PointList& points, bool abs) const = 0;

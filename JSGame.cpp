@@ -306,6 +306,10 @@ JSAPI_FUNC(my_getPath) {
     }
     if (reductionType > 3)
         THROW_ERROR(cx, "Invalid path reducer value!");
+    // Radius 0 leaves no point within reach of a jump, and the cap bounds the ring of jump targets the reducer builds
+    // under the game lock.
+    if (reductionType == 1 && (radius == 0 || radius > TeleportPathReducer::kMaxRadius))
+        THROW_ERROR(cx, "Invalid radius passed to getPath");
 
     ScopedActMap map(lvl, wait);
     // A level outside the loaded act throws like getCollision: a bare JS_FALSE would end the script with no message.

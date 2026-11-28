@@ -137,6 +137,7 @@ class ActMap : public Map {
 
     int GetMapData(const Point& point, bool abs = true) const;
     bool IsValidPoint(const Point& point, bool abs = true) const;
+    bool InActLevels(const Point& point, bool abs = true) const;
 
     void GetExits(ExitArray&) const;
     int SpaceGetData(const Point& point, bool abs) const;

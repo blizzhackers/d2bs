@@ -116,6 +116,20 @@ bool ActMap::isPointInLevel(const Level* level, const Point& pt) const {
     return (x >= level->dwPosX * 5 && y >= level->dwPosY * 5 && x < (level->dwPosX * 5 + level->dwSizeX * 5) && y < (level->dwPosY * 5 + level->dwSizeY * 5));
 }
 
+// Reads the act's level list, so call it with the game lock held, as the map holds it. A level the game has not placed
+// yet (position -1) holds no point, as in getPath reduction type 3's test.
+bool ActMap::InActLevels(const Point& point, bool abs) const {
+    if (!abs)
+        return InActLevels(RelativeToAbs(point), true);
+    if (!act || !act->pMisc)
+        return false;
+    for (const Level* lvl = act->pMisc->pLevelFirst; lvl; lvl = lvl->pNextLevel) {
+        if (lvl->dwPosX != (DWORD)-1 && lvl->dwPosY != (DWORD)-1 && isPointInLevel(lvl, point))
+            return true;
+    }
+    return false;
+}
+
 WORD ActMap::getAvoidLayerPoint(Room2* room, const Point& pt) const {
     RoomPointSet::iterator it;
     it = avoidRoomPointSet.find(room);

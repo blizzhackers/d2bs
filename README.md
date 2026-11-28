@@ -966,6 +966,8 @@ Return a random number between low and high.
 
 Draws from the operating system's random generator (the C runtime's rand_s), in and out of game; it never touches the game's own random seed and never waits for the game.
 
+Every integer from low to high can come back, both ends included (rand(0, 1) returns 0 or 1), each as likely as the others to within one part in 2^32, for any pair of 32-bit integers. If high is below low, returns high. Returns 0 when either argument is missing or is not stored as a 32-bit integer: a fraction, a string, a number outside -2147483648 to 2147483647, -0, or a whole number that a few properties return as a decimal (me.pid is one).
+
 #### Parameters
 * `low` The lowest possible integer to return.
 

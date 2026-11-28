@@ -1,0 +1,1 @@
+- **Whole log lines.** Lines that several threads write at the same moment to a D2BS log on a local disk each arrive whole.

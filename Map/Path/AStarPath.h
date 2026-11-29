@@ -8,6 +8,7 @@
 #include <set>
 #include <queue>
 #include <cmath>
+#include <climits>
 
 // Declared in JSParty.h, which this Map-layer header does not include.
 bool OpenGameSession(void);
@@ -31,12 +32,15 @@ inline int __fastcall Chebyshev(Point const& start, Point const& end) {
     return (xdist > ydist ? xdist : ydist);
 }
 
+// Differences are taken in double so they never wrap. A distance that truncates past INT_MAX comes back as INT_MAX:
+// converting it is undefined, and this compiler's x86 code gives INT_MIN, which reads as within any positive range.
 inline int __fastcall Euclidean(Point const& start, Point const& end) {
-    double dx = (double)(end.first - start.first);
-    double dy = (double)(end.second - start.second);
+    double dx = (double)end.first - start.first;
+    double dy = (double)end.second - start.second;
     dx = pow(dx, 2);
     dy = pow(dy, 2);
-    return sqrt(dx + dy) * 10;
+    double d = sqrt(dx + dy) * 10;
+    return d < INT_MAX ? (int)d : INT_MAX;
 }
 
 inline int __fastcall Slope(Point const& start, Point const& end) {
@@ -229,8 +233,11 @@ template <class Allocator = std::allocator<Node>> class AStarPath : public MapPa
         if (reducer->Failed() || reducer->Stopped())
             return;
 
-        // if they still get rejected, forget it
-        // if(!map->IsValidPoint(start, abs) || !map->IsValidPoint(end, abs)) return;
+        // A start or end outside the act's levels has no path. The search takes the start as the goal when the two are
+        // equal and skips Reject for an end a reducer offers (a teleport jump offers it unchecked), so without this
+        // check start == end or a jump would return one.
+        if (!map->InActLevels(start, abs) || !map->InActLevels(end, abs))
+            return;
 
         std::vector<Node*> nodes;
         FindPath(start, end, &result, nodes, abs, origin);

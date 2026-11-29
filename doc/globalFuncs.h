@@ -59,15 +59,28 @@ Unit getUnit(int type = -1, uint32_t classId = (uint32_t)-1,
  * \param reductionType The type of reduction: {0 - walking, 1 - teleport,
  * 	2 - none}
  *
- * \param Radius The distance between each point.
+ * \param Radius The spacing of a walking or teleport path's points, converted
+ * 	to a whole number from 0 to 4294967295: fractions are dropped, a negative
+ * 	number or one past that range wraps around, and a value whose conversion
+ * 	gives NaN or an infinity, such as undefined passed as the argument or a
+ * 	string that isn't a number, gives 0 (a conversion that throws makes
+ * 	getPath throw its error). Leave the argument out for the default 20. For
+ * 	reduction type 1 (teleport) the converted value must be from 1 to 100, or
+ * 	getPath throws an error; each jump is then shorter than Radius, except
+ * 	that 1 keeps every point of the path. Reduction type 0 takes any
+ * 	converted value, though above 214748364 its spacing no longer follows
+ * 	Radius (the walking reducer keeps ten times the radius in a signed 32-bit
+ * 	integer); type 2 ignores it.
  *
- * \return The path as an array of objects with x and y properties.
- * Waits while an area or act loads, also one that begins before it looks the
- * area up, except in a blocking listener or while your script holds the game
- * lock. Throws an error when the area is not in the act the player is in, or
- * when a load that begins as the call runs leaves its lookup empty past the
- * wait (at once in a blocking listener or while your script holds the game
- * lock).
+ * \return The path as an array of objects with x and y properties. getPath
+ * first tries to move a blocked start or end onto walkable ground by at most 2
+ * on each axis; a start or end still outside the levels of the act the player
+ * is in has no path, and getPath returns an empty path. Waits while an area or
+ * act loads, also one that begins before it looks the area up, except in a
+ * blocking listener or while your script holds the game lock. Throws an error
+ * when the area is not in the act the player is in, or when a load that begins
+ * as the call runs leaves its lookup empty past the wait (at once in a
+ * blocking listener or while your script holds the game lock).
  */
 object[] getPath(uint32_t Area, uint32_t srcX, uint32_t srcY, uint32_t dstX,
 	int dstY, uint32_t reductionType = 0, uint32_t Radius = 20);
@@ -92,9 +105,8 @@ object[] getPath(uint32_t Area, uint32_t srcX, uint32_t srcY, uint32_t dstX,
  * \param reductionType The type of reduction: {0 - walking, 1 - teleport,
  * 	2 - none, 3 - user specified}
  *
- * \param Radius The distance between each point. Reduction type 3 does not
- * 	use it, but it must be passed so the functions are the 8th to 10th
- * 	arguments.
+ * \param Radius Reduction type 3 does not use it, but it must be passed so the
+ * 	functions are the 8th to 10th arguments.
  *
  * \param reject Called at most once for each point, with (x, y): for the
  * 	start and the end before the search, then for each neighbouring point the

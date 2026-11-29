@@ -1,0 +1,1 @@
+- **Teleport radius limit.** `getPath()` with reduction type 1 takes a `radius` from 1 to 100, and throws an error the script can catch for one that converts to more than 100, without holding up the game.

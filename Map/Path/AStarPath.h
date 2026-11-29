@@ -32,8 +32,8 @@ inline int __fastcall Chebyshev(Point const& start, Point const& end) {
     return (xdist > ydist ? xdist : ydist);
 }
 
-// The differences are taken in double so they never wrap, and a distance past the int range comes back as INT_MAX: the
-// conversion's own out-of-range result is INT_MIN, which every "within range" test would take.
+// Differences are taken in double so they never wrap. A distance that truncates past INT_MAX comes back as INT_MAX:
+// converting it is undefined, and this compiler's x86 code gives INT_MIN, which reads as within any positive range.
 inline int __fastcall Euclidean(Point const& start, Point const& end) {
     double dx = (double)end.first - start.first;
     double dy = (double)end.second - start.second;
@@ -234,7 +234,8 @@ template <class Allocator = std::allocator<Node>> class AStarPath : public MapPa
             return;
 
         // A start or end outside the act's levels has no path. The search takes the start as the goal when the two are
-        // equal and never rejects the end, so without this check start == end or a teleport jump would return one.
+        // equal and skips Reject for an end a reducer offers (a teleport jump offers it unchecked), so without this
+        // check start == end or a jump would return one.
         if (!map->InActLevels(start, abs) || !map->InActLevels(end, abs))
             return;
 
